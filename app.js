@@ -62,7 +62,8 @@ function dirtyFiles(){
   const f = new Set();
   for (const r of Object.values(E.recs)) if (C.isDirty(r)) f.add(fileOf(r.v));
   for (const t of Object.values(E.tombs)) if (!t.synced) f.add(t.file);
-  if (cfgDirty() || Object.values(M.recs).some(C.isDirty) || Object.values(M.tombs).some(t => !t.synced)) f.add(PROFILE);
+  // 저장소에 설정 파일이 아직 없으면 올릴 글이 없어도 올린다: 처음 연결할 때 쓰기 권한까지 확인된다
+  if ((gh && !shas[PROFILE]) || cfgDirty() || Object.values(M.recs).some(C.isDirty) || Object.values(M.tombs).some(t => !t.synced)) f.add(PROFILE);
   return [...f];
 }
 function touched(){ status(); if (gh && !timer && sync !== 'auth' && sync !== 'public') timer = setTimeout(() => syncNow(), 30000); }

@@ -17,6 +17,7 @@ async function mock(ctx){
     if (p === '') return send(200, {private: repo.private});
     if (p === '/contents/data') return Object.keys(repo.files).length ? send(200, Object.entries(repo.files).map(([path, sha]) => ({path, sha}))) : send(404, {});
     if (p.startsWith('/git/blobs/')) return send(200, repo.blobs[p.slice(11)]);
+    if (rq.method() === 'PUT' && repo.readonly) return send(403, {});
     if (rq.method() === 'PUT') { const f = p.slice(10), b = rq.postDataJSON(); if ((repo.files[f] || undefined) !== b.sha) return send(409, {}); const t = Buffer.from(b.content, 'base64').toString(), sha = crypto.createHash('sha1').update(t + Math.random()).digest('hex'); repo.files[f] = sha; repo.blobs[sha] = t; repo.puts++; return send(200, {content: {sha}}); }
     send(404, {});
   });
@@ -32,7 +33,7 @@ async function mock(ctx){
   const allE = p => p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('daily-scene:e:')).map(k => JSON.parse(localStorage[k]).v));
   const slots = p => p.$$eval('.slot p', a => a.map(x => x.textContent));
   const go = async (p, h) => { await p.evaluate(h => { location.hash = h; }, h); await wait(80); };
-  const connect = async (p) => { await go(p, 'settings'); await p.fill('[name=owner]', 'me'); await p.fill('[name=token]', TOKEN); await p.click('#ghf .primary'); await p.waitForFunction(() => /연결했|않았|만료|못했/.test(document.querySelector('#ghmsg')?.textContent || '')); return p.textContent('#ghmsg'); };
+  const connect = async (p) => { await go(p, 'settings'); await p.fill('[name=owner]', 'me'); await p.fill('[name=token]', TOKEN); await p.click('#ghf .primary'); await p.waitForFunction(() => /연결했|않았|만료|못했|없습니다/.test(document.querySelector('#ghmsg')?.textContent || '')); return p.textContent('#ghmsg'); };
   const syncUI = async p => { await go(p, 'settings'); await p.evaluate(() => { document.querySelector('#ghmsg').textContent = ''; }); await p.click('[data-a=sync]'); await p.waitForFunction(() => document.querySelector('#ghmsg').textContent); return p.textContent('#ghmsg'); };
 
   console.log('\n[제시어]');
@@ -96,6 +97,7 @@ async function mock(ctx){
 
   console.log('\n[두 기기 맞추기 - 가짜 GitHub]');
   repo.private = false; ok('공개 저장소는 연결 거부', /공개 상태/.test(await connect(A)) && !repo.puts && !(await ls(A, 'github'))); repo.private = true;
+  { const Z = await open(); repo.readonly = true; const m = await connect(Z); ok('빈 앱도 읽기 전용 토큰이면 알려 줌', /권한이 없습니다/.test(m), m); repo.readonly = false; const m2 = await connect(Z); ok('빈 앱을 연결하면 설정 파일을 올림', /연결했습니다/.test(m2) && !!repo.files['data/profile.json'], m2); const n = repo.puts; await syncUI(Z); ok('그 뒤에는 다시 올리지 않음', repo.puts === n); await Z.context().close(); }
   ok('연결', /연결했습니다/.test(await connect(A)), await A.textContent('#ghmsg')); await shot(A, 'settings-pc');
   const iph = {...devices['iPhone 14']}; delete iph.defaultBrowserType; const B = await open({...iph, colorScheme: 'dark', permissions: []}); await connect(B);
   ok('휴대폰에서 같은 글이 보임', strip(await allE(A)) === strip(await allE(B)));
