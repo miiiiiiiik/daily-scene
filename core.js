@@ -18,6 +18,7 @@ function hash(s){ let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^
 /* ---------- 형식 검사 ---------- */
 const normPrompt = p => {
   p = p && typeof p === 'object' ? p : {};
+  if (typeof p.opener === 'string' && p.opener) return {opener: str(p.opener, 500)};   // 첫 문장으로 쓴 글
   const w = p.who && typeof p.who === 'object' ? p.who : {text: p.who};
   const who = {text: str(w.text, 300), desc: str(w.desc, 1000)};
   if (okId(w.pid)) who.pid = w.pid;
@@ -125,7 +126,7 @@ function importEntries(box, list){
 
 /* ---------- 글감 텍스트 ---------- */
 const whoText = w => w.text + (w.desc ? ` — ${w.desc}` : '');
-const asIdea = e => `[하루 한 장면] ${longDay(e.date)}\n\n인물: ${whoText(e.prompt.who)}\n장소: ${e.prompt.where}\n제약: ${e.prompt.rule}\n\n${e.text.trim()}\n`;
+const asIdea = e => `[하루 한 장면] ${longDay(e.date)}\n\n${e.prompt.opener ? '첫 문장: ' + e.prompt.opener : `인물: ${whoText(e.prompt.who)}\n장소: ${e.prompt.where}\n제약: ${e.prompt.rule}`}\n\n${e.text.trim()}\n`;
 const count = t => { const s = t.replace(/\r?\n/g, ''); return {all: [...s].length, tight: [...s.replace(/\s/g, '')].length}; };
 
 /* ---------- GitHub ---------- */

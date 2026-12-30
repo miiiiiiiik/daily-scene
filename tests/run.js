@@ -38,7 +38,7 @@ async function mock(ctx){
 
   console.log('\n[제시어]');
   let A = await open();
-  const cnt = await A.evaluate(() => Object.values(DSPrompts).map(x => new Set(x).size)); ok('종류별 60개 이상, 중복 없음', cnt.every(n => n >= 60), cnt);
+  const cnt = await A.evaluate(() => Object.values(DSPrompts).map(x => new Set(x).size)); console.log('      개수', cnt.join(' ')); ok('종류별 60개 이상, 중복 없음', cnt.every(n => n >= 60), cnt);
 
   await A.click('[data-a=lock][data-c=where]'); await shot(A, 'today-pc'); const s0 = await slots(A); const seen = [[s0[0]], [s0[1]], [s0[2]]];
   for (let i = 0; i < 28; i++) { await A.click('[data-a=roll-all]'); (await slots(A)).forEach((t, j) => seen[j].push(t)); }
@@ -83,6 +83,16 @@ async function mock(ctx){
   await A.click('#list li:has-text("비가")>a'); await A.waitForFunction(() => /비가/.test(document.querySelector('.body').textContent)); const pd = await A.$$eval('#detail dd', a => a.map(x => x.textContent.trim())); ok('당시 제시어 함께 저장', pd[1] === pr[1] && pd[2] === pr[2], [pd, pr]);
   await A.click('[data-a=copy]'); await wait(150); const clip = (await A.evaluate(() => navigator.clipboard.readText())).replace(/\r/g, ''); ok('글감으로 복사', /^\[하루 한 장면\] \d{4}년 .+\n\n인물: .+\n장소: .+\n제약: .+\n\n비가 그쳤다\.\n/.test(clip), clip); console.log(clip.replace(/^/gm, '      | '));
   await A.click('[data-a=edit]'); await A.type('#edit', ' (고침)'); await A.reload(); ok('수정 자동 저장', (await A.textContent('.body')).includes('(고침)')); await shot(A, 'archive-pc');
+
+  console.log('\n[첫 문장]');
+  await go(A, 'today'); const kw = await slots(A); await A.click('[data-m=opener]'); const op = () => A.textContent('.opener p'); const os0 = [await op()]; for (let i = 0; i < 28; i++) { await A.click('[data-a=roll-all]'); os0.push(await op()); }
+  ok('29번 뽑는 동안 겹치지 않음', new Set(os0).size === 29); await shot(A, 'opener-pc'); await A.reload(); ok('새로고침해도 방식과 문장 유지', await op() === os0[28]);
+  const n0 = (await allE(A)).length; await A.click('[data-a=start]'); ok('첫 문장이 본문에 들어가 있음', await A.inputValue('#text') === os0[28] + ' '); await A.reload(); await A.waitForSelector('#text'); ok('쓰기 전에 새로고침해도 첫 문장 유지', await A.inputValue('#text') === os0[28] + ' ');
+  await A.click('[data-a=leave]'); ok('이어 쓰지 않으면 보관하지 않음', (await allE(A)).length === n0);
+  await A.click('[data-a=start]'); await A.waitForSelector('#text'); await A.keyboard.type('그리고 이어 쓴 글.'); await A.reload(); await A.waitForSelector('#text'); ok('이어 쓴 글 복구', await A.inputValue('#text') === os0[28] + ' 그리고 이어 쓴 글.'); await shot(A, 'opener-write');
+  await A.click('[data-a=leave]'); const oe = (await allE(A)).find(e => e.prompt.opener); await go(A, 'archive/' + oe.id); ok('보관함에 첫 문장 함께 저장', (await A.textContent('#detail .prompt')).includes(os0[28])); await A.click('[data-a=copy]'); await wait(150); ok('글감 복사 형식', (await A.evaluate(() => navigator.clipboard.readText())).includes('첫 문장: ' + os0[28]));
+  ok('백업을 거쳐도 첫 문장 정보 유지', await A.evaluate(e => DSCore.parseBackup(JSON.stringify(DSCore.makeBackup([e], [], null))).entries[0].prompt.opener === e.prompt.opener, oe));
+  await A.click('[data-a=del]'); await A.click('dialog .danger'); await go(A, 'today'); await A.click('[data-m=cards]'); ok('키워드는 그대로 남아 있음', (await slots(A)).join() === kw.join());
 
   console.log('\n[백업]');
   await go(A, 'settings'); const [dl] = await Promise.all([A.waitForEvent('download'), A.click('[data-a=export]')]); const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ds-')), 'b.json'); await dl.saveAs(tmp); const orig = await allE(A);

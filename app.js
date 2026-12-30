@@ -154,23 +154,25 @@ function statusText(){
 function status(){ const [t, bad] = statusText(); $$('.status').forEach(el => { if (el.textContent !== t) el.textContent = t; el.classList.toggle('bad', !!bad); }); }
 
 /* ---------- 제시어 ---------- */
-let dr = get('draw');
-const recent = () => { const r = get('recent') || {}; for (const [c] of CATS) if (!Array.isArray(r[c])) r[c] = []; return r; };
+let dr = get('draw');   // {date, mode: cards|opener, prompt: 키워드 세 개, opener: 첫 문장, locks, minutes}
+const KEYS = CATS.map(c => c[0]), ALL = [...KEYS, 'opener'];
+const recent = () => { const r = get('recent') || {}; for (const c of ALL) if (!Array.isArray(r[c])) r[c] = []; return r; };
 function roll(cats){
   const r = recent(), last = entries().slice(0, 10);
   dr = dr || {locks: {}, prompt: {}};
   for (const c of cats) {
     if (dr.locks[c]) continue;
-    const used = last.map(e => c === 'who' ? e.prompt.who.text : e.prompt[c]);
+    const used = last.map(e => c === 'who' ? (e.prompt.who || {}).text : e.prompt[c]);
     const x = C.draw(c, P[c], r[c], used, cfg.v.mix ? people() : []);
-    r[c] = [...r[c], x.key].slice(-C.KEEP * 2); dr.prompt[c] = x.value;
+    r[c] = [...r[c], x.key].slice(-C.KEEP * 2); if (c === 'opener') dr.opener = x.value; else dr.prompt[c] = x.value;
   }
   put('recent', r); put('draw', dr);
 }
 function ensureDraw(){
   const today = C.dayKey();
-  if (!dr || !dr.locks || !dr.prompt || !dr.prompt.who) { dr = {locks: {}, prompt: {}}; roll(CATS.map(c => c[0])); }
-  else if (dr.date !== today) { dr.minutes = null; roll(CATS.map(c => c[0])); }
+  if (!dr || !dr.locks || !dr.prompt || !dr.prompt.who) { dr = {locks: {}, prompt: {}}; roll(ALL); }
+  else if (dr.date !== today) { dr.minutes = null; roll(ALL); }
+  if (!dr.opener) roll(['opener']);
   dr.prompt = C.normPrompt(dr.prompt);
   if (dr.date !== today) { dr.date = today; put('draw', dr); }
 }
@@ -208,15 +210,16 @@ function startWrite(e){
   if (e && ses && ses.id === e.id) { ses.open = true; ses.resumed = true; saveSes(); }
   else {
     const total = minutesNow() * 60000;
-    ses = e ? {id: e.id, date: e.date, createdAt: e.createdAt, prompt: e.prompt, resumed: true} : {id: C.uid('e'), date: C.dayKey(), createdAt: Date.now(), prompt: C.normPrompt(JSON.parse(JSON.stringify(dr.prompt)))};
+    ses = e ? {id: e.id, date: e.date, createdAt: e.createdAt, prompt: e.prompt, resumed: true} : {id: C.uid('e'), date: C.dayKey(), createdAt: Date.now(), prompt: C.normPrompt(dr.mode === 'opener' ? {opener: dr.opener} : JSON.parse(JSON.stringify(dr.prompt)))};
     Object.assign(ses, {total, left: total, state: 'paused', open: true}); saveSes();
     if (!e) run();
   }
   location.hash = 'write';
 }
+const untouched = t => !t.trim() || t.trim() === ses.prompt.opener;   // 비었거나 주어진 첫 문장뿐
 function typed(text){
   const r = E.recs[ses.id];
-  if (!r && !text.trim()) return;
+  if (!r && untouched(text)) return;
   saveEntry(r ? {...r.v, text} : {id: ses.id, date: ses.date, createdAt: ses.createdAt, prompt: ses.prompt, fav: false, text});
 }
 function leaveWrite(){
@@ -225,7 +228,7 @@ function leaveWrite(){
   ses.open = false; saveSes();
   const r = E.recs[ses.id];
   if (!r) { ses = null; drop('session'); }
-  else if (!r.v.text.trim() && !ses.resumed) deleteEntry(r.v.id);
+  else if (untouched(r.v.text) && !ses.resumed) deleteEntry(r.v.id);
   if (gh && dirtyFiles().length) syncNow();
 }
 
@@ -235,7 +238,7 @@ const PATH = {
   roll: '<path d="M16 10a6 6 0 1 1-1.8-4.3"/><path d="M16.5 3v3.4h-3.4"/>', star: '<path d="M10 3l2.1 4.5 4.9.6-3.6 3.4.9 4.9L10 14l-4.3 2.4.9-4.9L3 8.1l4.9-.6z"/>',
   play: '<path d="M7 4.5v11l8.5-5.5z"/>', pause: '<path d="M7 5v10M13 5v10"/>', left: '<path d="M12 5l-5 5 5 5"/>', right: '<path d="M8 5l5 5-5 5"/>'};
 const icon = n => `<svg viewBox="0 0 20 20" aria-hidden="true">${PATH[n]}</svg>`;
-const promptHTML = p => `<dl class="prompt">${CATS.map(([c, n]) => `<div><dt>${n}</dt><dd>${c === 'who' ? esc(p.who.text) + (p.who.desc ? ` <span class="desc">${esc(p.who.desc)}</span>` : '') : esc(p[c])}</dd></div>`).join('')}</dl>`;
+const promptHTML = p => p.opener ? `<dl class="prompt"><div><dt>첫 문장</dt><dd>${esc(p.opener)}</dd></div></dl>` : `<dl class="prompt">${CATS.map(([c, n]) => `<div><dt>${n}</dt><dd>${c === 'who' ? esc(p.who.text) + (p.who.desc ? ` <span class="desc">${esc(p.who.desc)}</span>` : '') : esc(p[c])}</dd></div>`).join('')}</dl>`;
 const firstLine = t => (t.trim().split('\n')[0] || '빈 글').slice(0, 120);
 let toastT = null;
 function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 3200); }
@@ -286,15 +289,15 @@ function refresh(){
 
 function vToday(){
   ensureDraw();
-  const today = C.dayKey(), mine = entries().filter(e => e.date === today);
+  const today = C.dayKey(), op = dr.mode === 'opener', mine = entries().filter(e => e.date === today);
   root.innerHTML = shell('today', `
-    <h1>${C.longDay(today)}</h1>
-    <section class="draw" aria-label="오늘의 제시어">${CATS.map(([c, n]) => { const on = !!dr.locks[c], p = dr.prompt; return `
+    <div class="row head"><h1>${C.longDay(today)}</h1><span class="grow"></span><span class="seg" role="group" aria-label="뽑는 방식">${[['cards', '키워드'], ['opener', '첫 문장']].map(([k, n]) => `<button data-a="mode" data-m="${k}" aria-pressed="${op === (k === 'opener')}">${n}</button>`).join('')}</span></div>
+    ${op ? `<section class="opener" aria-label="첫 문장"><p>${esc(dr.opener)}</p></section>` : `<section class="draw" aria-label="오늘의 제시어">${CATS.map(([c, n]) => { const on = !!dr.locks[c], p = dr.prompt; return `
       <div class="slot${on ? ' locked' : ''}"><span class="k">${n}</span><p>${esc(c === 'who' ? p.who.text : p[c])}${c === 'who' && p.who.desc ? `<span class="desc">${esc(p.who.desc)}</span>` : ''}</p>
         <button class="ic" data-a="lock" data-c="${c}" aria-pressed="${on}" aria-label="${n} 고정" title="${on ? '고정 풀기' : '고정'}">${icon(on ? 'lock' : 'unlock')}</button>
         <button class="ic" data-a="roll" data-c="${c}" aria-label="${n} 다시 뽑기" title="다시 뽑기"${on ? ' disabled' : ''}>${icon('roll')}</button></div>`; }).join('')}
-    </section>
-    <div class="row bar"><button class="btn" data-a="roll-all">전체 다시 뽑기</button><span class="grow"></span>
+    </section>`}
+    <div class="row bar"><button class="btn" data-a="roll-all">${op ? '다른 문장 뽑기' : '전체 다시 뽑기'}</button><span class="grow"></span>
       <label class="min"><input id="minutes" type="number" inputmode="numeric" min="1" max="180" value="${minutesNow()}" aria-label="쓸 시간(분)">분</label>
       <button class="btn primary" data-a="start">쓰기 시작</button></div>
     ${mine.length ? `<section class="mine"><h2>오늘 쓴 글</h2><ul class="list">${mine.map(e => `<li><button data-a="resume" data-id="${e.id}"><span class="t">${esc(firstLine(e.text))}</span><span class="m">${hm(e.createdAt)} · ${fmt(C.count(e.text).all)}자</span></button></li>`).join('')}</ul></section>` : ''}`);
@@ -307,7 +310,7 @@ function vWrite(){
     <div id="times" class="row end" hidden><button class="btn sm" data-a="add" data-n="-1">−1분</button><button class="btn sm" data-a="add" data-n="1">+1분</button><button class="btn sm" data-a="add" data-n="5">+5분</button><button class="btn sm" data-a="reset">처음부터 (${Math.round(ses.total / 60000)}분)</button></div>
     <textarea id="text" aria-label="본문" placeholder="여기에 씁니다" spellcheck="false" autocapitalize="off"></textarea>
     <footer><button class="link" data-a="leave">나가기</button><span class="status"></span><span class="grow"></span><span id="count"></span></footer><p id="say" class="sr" role="status"></p></div>`;
-  const ta = $('#text'); ta.value = r ? r.v.text : '';
+  const ta = $('#text'); ta.value = r ? r.v.text : ses.prompt.opener ? ses.prompt.opener + ' ' : '';
   ta.addEventListener('input', () => { typed(ta.value); counts(); });
   shown = -1; clock(); counts(); fit(); ta.focus({preventScroll: true}); ta.setSelectionRange(ta.value.length, ta.value.length); ta.scrollTop = ta.scrollHeight;
 }
@@ -435,7 +438,8 @@ function importBackup(text){
 const act = {
   lock: b => { const c = b.dataset.c; dr.locks[c] = !dr.locks[c]; put('draw', dr); render(); $(`[data-a=lock][data-c=${c}]`).focus(); },
   roll: b => { const c = b.dataset.c; roll([c]); render(); $(`[data-a=roll][data-c=${c}]`).focus(); },
-  'roll-all': () => { roll(CATS.map(c => c[0])); render(); $('[data-a=roll-all]').focus(); },
+  mode: b => { takeMinutes(); dr.mode = b.dataset.m; put('draw', dr); render(); $(`[data-m=${dr.mode}]`).focus(); },
+  'roll-all': () => { roll(dr.mode === 'opener' ? ['opener'] : KEYS); render(); $('[data-a=roll-all]').focus(); },
   start: () => { takeMinutes(); startWrite(null); },
   resume: b => { const r = E.recs[b.dataset.id]; if (r) startWrite(r.v); },
   leave: () => { location.hash = 'today'; },
