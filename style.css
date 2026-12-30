@@ -147,6 +147,8 @@ dialog p{margin:5px 0 14px;color:var(--muted);font-size:13px}
 .slot.locked .k{background:var(--c);color:var(--surface)}
 /* 줄 노트: 글줄 높이(1lh)마다 가로줄 */
 #text,#edit{background-image:repeating-linear-gradient(transparent 0 calc(1lh - 1px),var(--rule) calc(1lh - 1px) 1lh);background-origin:content-box;background-clip:content-box;background-attachment:local}
+/* 수정 칸: 가로줄은 글 폭까지만, 종이 바탕은 여백까지 */
+#edit{background-image:repeating-linear-gradient(transparent 0 calc(1lh - 1px),var(--rule) calc(1lh - 1px) 1lh),linear-gradient(transparent,transparent);background-clip:content-box,border-box}
 
 @media (max-width:760px){
   .top{flex-wrap:wrap;gap:0 14px;padding-inline:14px}

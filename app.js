@@ -4,6 +4,7 @@
 (() => {
 const C = window.DSCore, P = window.DSPrompts, PRE = 'daily-scene:';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const X = window.DSXL;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const fmt = n => n.toLocaleString('ko-KR');
 const pad = n => String(n).padStart(2, '0');
@@ -270,10 +271,15 @@ function route(){
   personForm = null; view = next; openId = next === 'archive' && C.okId(id) ? id : null;
   render(); if (next !== 'write') scrollTo(0, 0);
 }
+let xl = !!get('xl');
+function toggleXL(on){
+  xl = on; put('xl', xl); const ta = $('#text'), at = ta && [ta.selectionStart, ta.selectionEnd];
+  render(); if (at) $('#text').setSelectionRange(...at);
+}
 function render(){
-  document.body.dataset.view = view;
+  document.body.dataset.view = view; X.dress(xl);
   ({today: vToday, write: vWrite, archive: vArchive, people: vPeople, settings: vSettings})[view]();
-  status();
+  status(); if (xl) { fit(); X.after(); }
 }
 /* 맞추기가 끝난 뒤 부르는 새로 그리기. 입력 중인 칸은 건드리지 않는다. */
 function refresh(){
@@ -290,6 +296,7 @@ function refresh(){
 function vToday(){
   ensureDraw();
   const today = C.dayKey(), op = dr.mode === 'opener', mine = entries().filter(e => e.date === today);
+  if (xl) { root.innerHTML = X.today({today, op, mine, dr, minutes: minutesNow()}); return; }
   root.innerHTML = shell('today', `
     <div class="row head"><h1>${C.longDay(today)}</h1><span class="grow"></span><span class="seg" role="group" aria-label="뽑는 방식">${[['cards', '키워드'], ['opener', '첫 문장']].map(([k, n]) => `<button data-a="mode" data-m="${k}" aria-pressed="${op === (k === 'opener')}">${n}</button>`).join('')}</span></div>
     ${op ? `<section class="opener" aria-label="첫 문장"><p>${esc(dr.opener)}</p></section>` : `<section class="draw" aria-label="오늘의 제시어">${CATS.map(([c, n]) => { const on = !!dr.locks[c], p = dr.prompt; return `
@@ -305,7 +312,7 @@ function vToday(){
 
 function vWrite(){
   const r = E.recs[ses.id];
-  root.innerHTML = `<div class="write"><header>${promptHTML(ses.prompt)}
+  root.innerHTML = xl ? X.write(ses) : `<div class="write"><header>${promptHTML(ses.prompt)}
       <div class="time"><span id="paused" hidden>일시정지</span><button id="clock" data-a="time" title="시간 바꾸기" aria-expanded="false" aria-controls="times"></button><button class="ic" id="toggle" data-a="toggle"></button></div></header>
     <div id="times" class="row end" hidden><button class="btn sm" data-a="add" data-n="-1">−1분</button><button class="btn sm" data-a="add" data-n="1">+1분</button><button class="btn sm" data-a="add" data-n="5">+5분</button><button class="btn sm" data-a="reset">처음부터 (${Math.round(ses.total / 60000)}분)</button></div>
     <textarea id="text" aria-label="본문" placeholder="여기에 씁니다" spellcheck="false" autocapitalize="off"></textarea>
@@ -313,18 +320,19 @@ function vWrite(){
   const ta = $('#text'); ta.value = r ? r.v.text : ses.prompt.opener ? ses.prompt.opener + ' ' : '';
   ta.addEventListener('input', () => { typed(ta.value); counts(); });
   shown = -1; clock(); counts(); fit(); ta.focus({preventScroll: true}); ta.setSelectionRange(ta.value.length, ta.value.length); ta.scrollTop = ta.scrollHeight;
+  if (xl) X.follow(ta);
 }
 function counts(){ const n = C.count($('#text').value); $('#count').textContent = `${fmt(n.all)}자 · 공백 빼고 ${fmt(n.tight)}자`; }
 /* 아이폰 키보드가 올라오면 보이는 영역에 맞춰 쓰기 화면을 줄인다 */
-function fit(){ const w = $('.write'), v = window.visualViewport; if (!w || !v) return; w.style.height = v.height + 'px'; w.style.top = v.offsetTop + 'px'; }
+function fit(){ const w = $('.write,.xl-app'), v = window.visualViewport; if (!w || !v) return; w.style.height = v.height + 'px'; w.style.top = v.offsetTop + 'px'; }
 if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
 
 function vArchive(){
   if (!month) month = (openId && E.recs[openId] ? E.recs[openId].v.date : C.dayKey()).slice(0, 7);
-  root.innerHTML = shell('archive', `<div class="arch${openId ? ' has-open' : ''}"><aside><section id="cal" aria-label="달력"></section>
+  root.innerHTML = xl ? X.archive({q, favOnly, openId}) : shell('archive', `<div class="arch${openId ? ' has-open' : ''}"><aside><section id="cal" aria-label="달력"></section>
     <div class="row find"><input id="q" type="search" placeholder="본문 검색" aria-label="본문 검색" value="${esc(q)}"><button class="ic" data-a="fav-only" aria-pressed="${favOnly}" aria-label="즐겨찾기만 보기" title="즐겨찾기만 보기">${icon('star')}</button></div>
     <div id="list"></div></aside><article id="detail"></article></div>`);
-  $('#q').addEventListener('input', e => { q = e.target.value; list(); });
+  if ($('#q')) $('#q').addEventListener('input', e => { q = e.target.value; list(); });
   cal(); list(); detail();
 }
 function cal(){
@@ -345,6 +353,7 @@ function list(){
   const el = $('#list'); if (!el) return;
   const s = q.trim().replace(/\s+/g, ' ').toLowerCase(), all = entries();
   const hit = all.filter(e => (!day || e.date === day) && (!favOnly || e.fav) && (!s || e.text.replace(/\s+/g, ' ').toLowerCase().includes(s)));
+  if (xl) { el.innerHTML = X.list(hit, {day, any: all.length, excerpt}); return; }
   let last = '', h = day ? `<p class="filter">${C.longDay(day)}만 보는 중 <button class="link" data-a="day-off">전체 보기</button></p>` : '';
   if (!hit.length) h += `<p class="none">${all.length ? '조건에 맞는 글이 없습니다.' : '아직 보관한 글이 없습니다. 오늘 화면에서 쓴 글이 여기에 모입니다.'}</p>`;
   else { h += hit.map(e => { const head = e.date !== last ? `${last ? '</ul>' : ''}<h3>${C.longDay(e.date)}</h3><ul class="list">` : ''; last = e.date;
@@ -356,13 +365,13 @@ function detail(){
   const r = openId && E.recs[openId];
   if (!r) { el.innerHTML = openId ? '<p class="none"><a href="#archive">목록으로</a><br>이 글을 찾을 수 없습니다.</p>' : '<p class="none wide">목록에서 글을 고르면 여기에 보입니다.</p>'; return; }
   const e = r.v, ed = editing === e.id;
-  el.innerHTML = `<div class="row tools"><a class="btn sm back" href="#archive">목록</a><span class="grow"></span>
+  el.innerHTML = xl ? X.detail(e, ed) : `<div class="row tools"><a class="btn sm back" href="#archive">목록</a><span class="grow"></span>
       <button class="ic" data-a="fav" aria-pressed="${e.fav}" aria-label="즐겨찾기" title="즐겨찾기">${icon('star')}</button>
       <button class="btn sm" data-a="copy">글감으로 복사</button><button class="btn sm${ed ? ' primary' : ''}" data-a="edit">${ed ? '수정 마치기' : '수정'}</button><button class="btn sm danger" data-a="del">삭제</button></div>
     <p class="when">${C.longDay(e.date)} ${hm(e.createdAt)}<span>${fmt(C.count(e.text).all)}자</span></p>${promptHTML(e.prompt)}
     ${ed ? '<textarea id="edit" aria-label="본문 수정"></textarea>' : '<div class="body"></div>'}`;
-  if (!ed) { $('.body', el).textContent = e.text; return; }
-  const ta = $('#edit'), grow = () => { const y = scrollY; ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 4 + 'px'; scrollTo(0, y); };
+  if (!ed) { $('.body', el).textContent = e.text; X.gutter(); return; }
+  const ta = $('#edit'), grow = () => { const y = scrollY, w = $('.xl-wrap'), t = w && w.scrollTop; ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 4 + 'px'; scrollTo(0, y); if (w) { w.scrollTop = t; X.gutter(); } };
   ta.value = e.text; grow(); ta.focus({preventScroll: true});
   ta.addEventListener('input', () => { const now = E.recs[editing]; if (!now) return; saveEntry({...now.v, text: ta.value}); $('.when span', el).textContent = fmt(C.count(ta.value).all) + '자'; grow(); list(); });
 }
@@ -370,7 +379,7 @@ function detail(){
 function vPeople(){
   const ps = people();
   const form = p => `<form class="pform" data-id="${p ? p.id : ''}"><input name="name" maxlength="100" placeholder="이름" aria-label="이름" value="${esc(p ? p.name : '')}" required><input name="desc" maxlength="1000" placeholder="한 줄 설명" aria-label="한 줄 설명" value="${esc(p ? p.desc : '')}"><span class="row"><button class="btn sm primary">${p ? '저장' : '등록'}</button>${p ? '<button type="button" class="btn sm" data-a="p-cancel">취소</button>' : ''}</span></form>`;
-  root.innerHTML = shell('people', `<h1>내 인물</h1>
+  root.innerHTML = xl ? X.people(ps, personForm, cfg.v.mix) : shell('people', `<h1>내 인물</h1>
     <label class="check"><input type="checkbox" id="mix"${cfg.v.mix ? ' checked' : ''}>제시어에 내 인물 섞기 <span class="muted">네 번에 한 번쯤 나옵니다</span></label>
     ${personForm ? '' : form(null)}
     ${ps.length ? `<ul class="plist">${ps.map(p => `<li>${personForm === p.id ? form(p) : `<b>${esc(p.name)}</b><span class="desc">${esc(p.desc)}</span><span class="row"><button class="link" data-a="p-edit" data-id="${p.id}">수정</button><button class="link" data-a="p-del" data-id="${p.id}">삭제</button></span>`}</li>`).join('')}</ul>` : '<p class="none">등록한 인물이 없습니다.</p>'}`);
@@ -385,9 +394,10 @@ function vPeople(){
 
 function vSettings(){
   const th = get('theme') || 'auto', c = gh || {owner: '', repo: 'daily-scene-data'};
-  root.innerHTML = shell('settings', `<h1>설정</h1>
+  root.innerHTML = (xl ? X.settings : h => shell('settings', h))(`<h1>설정</h1>
     <section><h2>쓰기</h2><label class="field"><span>기본 시간</span><span><input id="defmin" type="number" inputmode="numeric" min="1" max="180" value="${cfg.v.minutes}">분</span></label>
-      <div class="field"><span>화면</span><span class="seg" role="group" aria-label="화면 모드">${[['auto', '기기 설정'], ['light', '라이트'], ['dark', '다크']].map(([k, n]) => `<button data-a="theme" data-t="${k}" aria-pressed="${th === k}">${n}</button>`).join('')}</span></div></section>
+      <div class="field"><span>화면</span><span class="seg" role="group" aria-label="화면 모드">${[['auto', '기기 설정'], ['light', '라이트'], ['dark', '다크']].map(([k, n]) => `<button data-a="theme" data-t="${k}" aria-pressed="${th === k}">${n}</button>`).join('')}</span></div>
+      <div class="field"><span>엑셀 모드</span><span><button class="btn sm" data-a="xl">${xl ? '기본 화면으로' : '엑셀 모드로 바꾸기'}</button> <span class="muted">Ctrl+Shift+X</span></span></div></section>
     <section><h2>PC와 휴대폰에서 같은 글 보기</h2><p class="muted">비공개 저장소에 글을 올려 두 기기를 맞춥니다. 토큰은 이 기기의 브라우저에만 저장됩니다.</p>
       <form id="ghf" autocomplete="off"><label class="field"><span>GitHub 사용자 이름</span><input name="owner" value="${esc(c.owner)}" autocapitalize="off" spellcheck="false" required></label>
         <label class="field"><span>비공개 저장소</span><input name="repo" value="${esc(c.repo)}" autocapitalize="off" spellcheck="false" required></label>
@@ -461,11 +471,14 @@ const act = {
   theme: b => { const t = b.dataset.t; put('theme', t); t === 'auto' ? delete document.documentElement.dataset.theme : document.documentElement.dataset.theme = t; $$('[data-a=theme]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); },
   sync: async () => { $('#ghmsg').textContent = ''; if (busy) await busy; await syncNow(); if ($('#ghmsg')) $('#ghmsg').textContent = statusText()[0]; },
   unlink: () => { drop('github'); gh = null; sync = 'off'; clearTimeout(timer); timer = null; render(); $('#ghmsg').textContent = '연결을 해제하고 이 기기에서 토큰을 지웠습니다. 글은 그대로 있습니다.'; },
+  xl: () => toggleXL(!xl),
   export: exportBackup, import: () => $('#file').click(),
 };
 function takeMinutes(){ const el = $('#minutes'); if (!el) return; const n = C.okMin(parseFloat(el.value)); el.value = n; dr.minutes = n === cfg.v.minutes ? null : n; put('draw', dr); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && act[b.dataset.a]) act[b.dataset.a](b); });
 document.addEventListener('change', e => { if (e.target.id === 'minutes') takeMinutes(); });
+
+document.addEventListener('keydown', e => { if (e.ctrlKey && e.shiftKey && e.code === 'KeyX' && !$('dialog[open]')) { e.preventDefault(); toggleXL(!xl); } });
 
 /* ---------- 시작 ---------- */
 loadAll();

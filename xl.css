@@ -1,0 +1,89 @@
+/* 엑셀 모드: 스토리 플로터의 엑셀 모드와 같은 색과 틀. 라이트/다크 설정과 상관없이 늘 밝은 색이다. */
+html.xl:root{--bg:#fff;--surface:#fff;--ink:#222;--muted:#666;--line:#d4d4d4;--rule:#e3e3e3;--accent:#1e7145;--soft:#e7f1ec;--on:#fff;--bad:#a4262c;--mark:#fff2ab;--hd:#f3f3f3;--c1:#222;--c2:#222;--c3:#222;
+  --ui:"맑은 고딕","Malgun Gothic","Apple SD Gothic Neo",Calibri,Arial,sans-serif;--read:var(--ui);--cols:42px 110px 480px 76px 76px repeat(14,72px);
+  --v:linear-gradient(90deg,transparent 0 109px,#e3e3e3 109px 110px,transparent 110px 589px,#e3e3e3 589px 590px,transparent 590px 665px,#e3e3e3 665px 666px,transparent 666px 741px,#e3e3e3 741px 742px,transparent 742px 813px,#e3e3e3 813px 814px,transparent 814px 885px,#e3e3e3 885px 886px,transparent 886px 957px,#e3e3e3 957px 958px,transparent 958px 1029px,#e3e3e3 1029px 1030px,transparent 1030px 1101px,#e3e3e3 1101px 1102px,transparent 1102px 1173px,#e3e3e3 1173px 1174px,transparent 1174px 1245px,#e3e3e3 1245px 1246px,transparent 1246px 1317px,#e3e3e3 1317px 1318px,transparent 1318px 1389px,#e3e3e3 1389px 1390px,transparent 1390px 1461px,#e3e3e3 1461px 1462px,transparent 1462px 1533px,#e3e3e3 1533px 1534px,transparent 1534px 1605px,#e3e3e3 1605px 1606px,transparent 1606px 1677px,#e3e3e3 1677px 1678px,transparent 1678px 1749px,#e3e3e3 1749px 1750px,transparent 1750px);color-scheme:light}
+.xl body{font-size:13px;line-height:22px}
+.xl-app{position:fixed;inset:0 0 auto;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:#fff}
+.xl-top{display:flex;align-items:center;gap:12px;background:var(--accent);color:#fff;padding:5px 14px 3px;padding-top:calc(5px + env(safe-area-inset-top))}
+.xl-file{font-weight:600;font-size:12.5px}
+.xl-top .status,.xl-top .status.bad{color:rgba(255,255,255,.88);font-size:12px}.xl-top .status.bad{color:#ffe08a}
+.xl-menu{display:flex;gap:2px;background:var(--accent);color:#fff;padding:0 8px;font-size:12.5px}
+.xl-menu>*{padding:4px 12px;border-radius:4px 4px 0 0;white-space:nowrap;line-height:22px}
+.xl-menu .on{background:#fff;color:var(--accent);font-weight:600}
+.xl-menu a:hover,.xl-menu button:hover{background:rgba(255,255,255,.16)}
+.xl-app :is(.xl-menu,.xl-foot,.xl-top) :focus-visible{outline-color:#fff;outline-offset:-3px}
+.xl-ribbon{display:flex;align-items:center;gap:4px;padding:6px 10px;border-bottom:1px solid var(--line);overflow:hidden;white-space:nowrap;color:#444;font-size:12px;flex:none}
+.xl-ribbon span{padding:3px 8px}.xl-ribbon .big{font-weight:700}.xl-ribbon .it{font-style:italic}.xl-ribbon .un{text-decoration:underline}
+.xl-ribbon i{width:1px;height:22px;background:var(--line);margin:0 4px}
+.xl-fx{display:flex;align-items:stretch;border-bottom:1px solid var(--line);min-height:29px;line-height:28px;flex:none}
+.xl-name{width:80px;padding:0 8px;border-right:1px solid var(--line);text-align:left;white-space:nowrap}
+.xl-name[aria-pressed=true]{background:var(--soft);color:var(--accent)}
+.xl-fxl{padding:0 10px;color:var(--muted);font-style:italic;border-right:1px solid var(--line)}
+.xl-val{flex:1;min-width:0;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xl input.xl-val{border:0;padding-block:0!important;border-radius:0;outline-offset:-2px}
+.xl-time{display:flex;align-items:center;min-width:80px;border-right:1px solid var(--line);padding:0 2px 0 4px}
+.xl #clock,.xl #clock.done{font-size:13px;padding:0 4px;line-height:24px}
+.xl .xl-time .ic{width:24px;height:24px}.xl #paused{padding-right:6px}
+
+.xl-wrap{flex:1;min-height:0;overflow:auto;overflow-x:hidden}
+.xr{display:grid;grid-template-columns:var(--cols);min-height:22px;color:inherit}
+.xc,.xn{border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);min-width:0}
+.xc{padding:0 6px;line-height:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:cell}
+.xc.wrap{white-space:normal}.xc.num{text-align:right;font-variant-numeric:tabular-nums}
+.xc.span{grid-column:3/6}.xc.span~.xc:nth-last-of-type(-n+16):nth-last-of-type(n+15){display:none}
+.xn{background:var(--hd);border-color:var(--line);color:#555;font-weight:400;font-size:12px;text-align:center;line-height:21px}
+.xh{position:sticky;top:0;z-index:2}.xh .xc{background:var(--hd);border-color:var(--line);color:#555;font-size:12px;text-align:center;cursor:default}
+.xr.bold .xc,.xr.hd .xc{font-weight:700}.xr.hd .xc:nth-child(-n+5){background:#fafafa}
+.xc.sel{outline:2px solid var(--accent);outline-offset:-2px}
+a.xr:hover .xc:nth-child(-n+5),a.xr:focus-visible .xc:nth-child(-n+5){background:var(--soft)}a.xr .xc{cursor:pointer}
+.xb{color:var(--accent);padding:0;line-height:21px;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
+.xb+.xb{margin-left:14px}
+.xb:hover{text-decoration:underline}.xb:disabled{color:#aaa;text-decoration:none;cursor:default}
+.xb[aria-pressed=true]{font-weight:700;background:var(--soft);box-shadow:0 0 0 3px var(--soft)}
+.xb[aria-pressed=false][data-a=fav]{color:#aaa}
+.xc.inp{padding:0}.xl .xc.inp input{border:0;border-radius:0;width:100%!important;height:21px;padding:0 6px;text-align:left;outline-offset:-2px;background:#fffef2}
+.xcheck{display:flex;align-items:center;gap:6px;cursor:pointer}
+.xr.pform{gap:0;width:auto}
+.xl .opener{display:inline;padding:0;background:none;filter:none;min-height:0}.xl .opener::after{display:none}
+.xl .desc{font-size:12px}.xl .desc::before{content:"· "}
+
+.xl-sheet{display:flex;flex-direction:column;overflow:hidden}
+.write-sheet{flex:1;min-height:0}
+.xl .when{margin:0;font-weight:400;display:inline}
+.xl-body{flex:1;min-height:0;display:grid;grid-template-columns:42px minmax(0,1fr)}
+.xl-gut{overflow:hidden;background:var(--hd);border-right:1px solid var(--line);position:relative}
+.xl-gut span{display:block;height:22px;line-height:21px;text-align:center;font-size:12px;color:#555;border-bottom:1px solid var(--line)}
+.xl .xl-body :is(#text,#edit,.body){max-width:none;width:100%;margin:0;padding:0 6px;font:400 13px/22px var(--ui);background-color:#fff;
+  background-image:linear-gradient(#e3e3e3 1px,transparent 1px),var(--v);background-size:100% 22px,100% 100%;background-position:0 21px,0 0;background-origin:padding-box;background-clip:border-box;background-attachment:local;background-repeat:repeat}
+.xl .xl-body :is(#edit,.body){min-height:880px}
+.xl-wrap main.settings{max-width:640px;margin:0;padding:12px 18px 40px 50px}
+.xl main.settings h1{font-size:13px;margin:0 0 6px}
+.xl .btn,.xl input:not([type=checkbox]),.xl .seg,.xl dialog{border-radius:2px}
+.xl dialog h2{font-size:13px}
+
+.xl-tabs{display:flex;border-top:1px solid var(--line);background:var(--hd);padding-left:42px;flex:none}
+.xl-tabs a{padding:3px 16px;font-size:12.5px;color:#444;border-right:1px solid var(--line)}
+.xl-tabs a[aria-current]{background:#fff;color:var(--accent);font-weight:700;box-shadow:inset 0 -2px 0 var(--accent)}
+.xl-foot{display:flex;gap:18px;background:var(--accent);color:#fff;font-size:11.5px;padding:0 14px env(safe-area-inset-bottom);flex:none;font-variant-numeric:tabular-nums}
+.xl-foot button{text-decoration:underline;text-underline-offset:2px}
+
+/* 휴대폰: 넷째 칸까지 화면 폭에 맞춘다 */
+@media (max-width:760px){
+  html.xl:root{--cols:30px 66px minmax(0,1fr) 56px 44px;--v:linear-gradient(90deg,transparent 0 65px,#e3e3e3 65px 66px,transparent 66px calc(100% - 101px),#e3e3e3 calc(100% - 101px) calc(100% - 100px),transparent calc(100% - 100px) calc(100% - 45px),#e3e3e3 calc(100% - 45px) calc(100% - 44px),transparent calc(100% - 44px))}
+  .xl body{font-size:12.5px}
+  .xl-ribbon,.xl-menu .opt,.xr .xc:nth-child(n+6){display:none!important}
+  .xc{padding-inline:5px}.xl-body{grid-template-columns:30px minmax(0,1fr)}.xl-gut span,.xn{font-size:10.5px}
+  .xl .xl-body :is(#text,#edit,.body){font-size:14px}
+  .xl-tabs{padding-left:0}
+  .xl-wrap main.settings{padding-left:14px}
+  .xl-wrap.archive .xr{grid-template-columns:30px 98px minmax(0,1fr) 56px 26px}#detail .xr.pr,#detail .xh{grid-template-columns:var(--cols)!important}
+}
+@media (pointer:coarse){
+  .xl-wrap .xr:not(.xh):not(.pr) .xc,.xl-wrap .xr:not(.xh):not(.pr) .xn,#detail .xr:last-child .xc{line-height:31px}
+  .xl-wrap .xr:not(.xh):not(.pr) .xb,#detail .xr:last-child .xb{line-height:31px}
+  #detail .xr:last-child .xn{line-height:31px}
+  .xl .xc.inp input{height:31px;font-size:13px}
+  .xc.wrap{line-height:20px!important;padding-block:5px}.pr .xc.wrap{padding-block:0;line-height:21px!important}#detail .xr:last-child .xc.wrap{line-height:31px!important}
+  .xl-menu>*{line-height:26px}.xl-tabs a{padding-block:7px}.xl-foot{line-height:26px}.xl-foot button{padding:0 6px}
+  .xl-fx{line-height:34px}.xl .xl-time .ic{width:34px;height:34px}.xl #clock{line-height:34px}.xl .xl-val .xb{line-height:34px}
+}

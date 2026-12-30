@@ -6,6 +6,7 @@
 - `core.js` 형식 검사, 제시어 뽑기, 기기 간 합치기, 백업, GitHub 통신
 - `app.js` 화면, 타이머, 저장 / `style.css` 모양
 - 파일을 고쳐 올릴 때는 `index.html`의 `?v=` 숫자를 하나 올린다 (옛 파일과 섞이지 않게)
+- `xl.js`, `xl.css` 엑셀 모드의 모양 (버튼 동작은 `app.js` 것을 그대로 씀)
 - `tests/` 자동 테스트: `node tests/run.js` (Playwright 필요)
 
 ## 저장
