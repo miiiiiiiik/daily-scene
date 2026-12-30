@@ -148,5 +148,7 @@ function b64(s){ const b = new TextEncoder().encode(s); let o = ''; for (let i =
 
 window.DSCore = Object.freeze({okId, rev, nextRev, uid, dayKey, fromDay, okDay, longDay, normPrompt, normEntry, normPerson, normSettings, normList, normRemoved, okMin,
   KEEP, draw, isDirty, mergeBox, removeRec, makeBackup, parseBackup, importEntries, whoText, asIdea, count, validCfg, fail, gh, b64});
+/* 아이폰은 글자가 16px보다 작은 칸을 누르면 화면을 확대한다. 아이폰에서만 그 자동 확대를 끈다(두 손가락 확대는 그대로 된다). */
+if (/iPhone|iPod/.test(navigator.userAgent)) document.querySelector('meta[name=viewport]').content += ', maximum-scale=1';
 try { const t = JSON.parse(localStorage.getItem('daily-scene:theme')); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch(e) {}
 })();

@@ -38,8 +38,8 @@ async function mock(ctx){
   console.log('\n[제시어]');
   let A = await open();
   const cnt = await A.evaluate(() => Object.values(DSPrompts).map(x => new Set(x).size)); ok('종류별 60개 이상, 중복 없음', cnt.every(n => n >= 60), cnt);
-  await shot(A, 'today-pc');
-  await A.click('[data-a=lock][data-c=where]'); const s0 = await slots(A); const seen = [[s0[0]], [s0[1]], [s0[2]]];
+
+  await A.click('[data-a=lock][data-c=where]'); await shot(A, 'today-pc'); const s0 = await slots(A); const seen = [[s0[0]], [s0[1]], [s0[2]]];
   for (let i = 0; i < 28; i++) { await A.click('[data-a=roll-all]'); (await slots(A)).forEach((t, j) => seen[j].push(t)); }
   ok('고정한 항목은 그대로', new Set(seen[1]).size === 1); ok('29번 뽑는 동안 겹치지 않음', new Set(seen[0]).size === 29 && new Set(seen[2]).size === 29);
   const b1 = await slots(A); await A.click('[data-a=roll][data-c=rule]'); const b2 = await slots(A); ok('항목 하나만 다시 뽑기', b1[0] === b2[0] && b1[1] === b2[1] && b1[2] !== b2[2]);
